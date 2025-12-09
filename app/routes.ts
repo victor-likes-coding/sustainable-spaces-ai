@@ -37,6 +37,12 @@ export default [
         // New Feature Routes
         route("search", "routes/search.tsx"),
         route("tenants", "routes/tenants.tsx"),
+        route("admin", "routes/dashboard/admin.tsx"),
+        route("audit", "routes/dashboard/audit.tsx"),
+
+        // Verifications
+        route("verifications", "routes/dashboard.verifications._index.tsx"),
+        route("verifications/:propertyId", "routes/dashboard.verifications.$propertyId.tsx"),
     ]),
 
 ] satisfies RouteConfig;

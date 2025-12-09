@@ -16,10 +16,18 @@ model User {
   passwordHash String
   name         String?
   role         String    @default("RENTER") // ADMIN, HOMEOWNER, RENTER
+  isActive     Boolean   @default(true)
   
   properties   Property[]
   rentRequests RentRequest[]
   contributions CrowdFundContribution[]
+
+  auditLogs     AuditLog[] @relation("Actor")
+  targetedLogs  AuditLog[] @relation("Target")
+  
+  notifications Notification[]
+  verifiedProperties Property[] @relation("PropertyVerifier")
+  verificationLogs VerificationLog[]
 
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
@@ -50,7 +58,17 @@ model Property {
   
   status      String    @default("ACTIVE") // ACTIVE, INACTIVE
 
+  // Verification
+  verificationStatus String @default("PENDING") // PENDING, UNDER_REVIEW, VERIFIED, REJECTED, FLAGGED
+  verifiedAt         DateTime?
+  verifiedById       String?
+  verifiedBy         User?     @relation("PropertyVerifier", fields: [verifiedById], references: [id])
+  requiresReview     Boolean   @default(false)
+  reviewNotes        String?
+  documents          String?   // JSON string of documents
+
   rentRequests RentRequest[]
+  verificationLogs VerificationLog[]
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -83,3 +101,50 @@ model CrowdFundContribution {
   
   createdAt   DateTime  @default(now())
 }
+
+model AuditLog {
+  id          String    @id @default(uuid())
+  
+  action      String    // e.g., "ROLE_UPDATE"
+  details     String?   // JSON or text details
+  
+  actorId     String
+  actor       User      @relation("Actor", fields: [actorId], references: [id], onDelete: Cascade)
+  
+  targetId    String?
+  target      User?     @relation("Target", fields: [targetId], references: [id], onDelete: SetNull)
+
+  createdAt   DateTime  @default(now())
+}
+
+model Notification {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type        String    // PROPERTY_VERIFIED, PROPERTY_REJECTED, MORE_INFO_NEEDED
+  title       String
+  message     String
+  read        Boolean   @default(false)
+  metadata    String?   // JSON string
+  
+  createdAt   DateTime  @default(now())
+}
+
+model VerificationLog {
+  id          String    @id @default(uuid())
+  
+  propertyId  String
+  property    Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  
+  adminId     String
+  admin       User      @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  
+  action      String    // APPROVED, REJECTED, REQUESTED_INFO
+  notes       String?
+  metadata    String?   // JSON string
+  
+  createdAt   DateTime  @default(now())
+}
+
+
