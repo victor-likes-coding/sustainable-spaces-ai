@@ -45,6 +45,7 @@ model Property {
   sqFt        Int       @default(0)
   garage      Int       @default(0)
   availableFrom DateTime?  // When the property is available for rent
+  amenities   String?   // JSON string of amenities e.g. ["WIFI", "POOL"]
   
   status      String    @default("ACTIVE") // ACTIVE, INACTIVE
 

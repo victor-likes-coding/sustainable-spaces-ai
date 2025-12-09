@@ -113,11 +113,17 @@ export async function action({ request, params }: Route.ActionArgs) {
         if (!property) throw new Response("Not Found", { status: 404 });
         if (property.ownerId !== user.id) throw new Response("Unauthorized", { status: 401 });
 
+        if (property.status === 'RENTING') {
+            // Ideally we pass this error back to the UI, but for now throwing Response or just not doing it is safer.
+            // We can return null with an error in real app, but let's throw 400 for safety against direct requests.
+            throw new Response("Cannot remove listing while it is currently rented.", { status: 400 });
+        }
+
         await prisma.property.update({
             where: { id: params.id },
             data: { status: "INACTIVE" }
         });
-        await prisma.property.delete({ where: { id: params.id } });
+        // Removed hard delete
         return redirect("/dashboard/property");
     }
 

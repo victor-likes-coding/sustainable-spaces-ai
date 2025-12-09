@@ -34,6 +34,10 @@ export async function action({ request }: Route.ActionArgs) {
     const image = formData.get("image") as string || 'https://images.unsplash.com/photo-1568605114967-8130f3a36994?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80';
     const images = JSON.stringify([image]);
 
+    // Handle Amenities (multiple checkboxes with same name)
+    const amenityValues = formData.getAll("amenities") as string[];
+    const amenities = JSON.stringify(amenityValues);
+
     await prisma.property.create({
         data: {
             ownerId: user.id,
@@ -48,6 +52,7 @@ export async function action({ request }: Route.ActionArgs) {
             garage,
             description,
             images,
+            amenities,
             status: "ACTIVE"
         }
     });
@@ -241,6 +246,26 @@ export default function AddProperty() {
                             <div className="sm:col-span-2">
                                 <label htmlFor="garage" className="block text-sm font-medium text-gray-700 dark:text-slate-300">Garage Spaces</label>
                                 <input type="number" name="garage" id="garage" defaultValue={scrapedData.garage} required className="mt-1 block w-full border border-gray-300 dark:border-slate-600 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm dark:bg-slate-700 dark:text-white" />
+                            </div>
+
+                            <div className="sm:col-span-6">
+                                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Amenities</label>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                    {['WIFI', 'ELECTRIC', 'WATER', 'GAS', 'POOL', 'CHARGING', 'AC', 'HEAT'].map((amenity) => (
+                                        <div key={amenity} className="flex items-center">
+                                            <input
+                                                id={`amenity-${amenity}`}
+                                                name="amenities"
+                                                value={amenity}
+                                                type="checkbox"
+                                                className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-gray-300 rounded"
+                                            />
+                                            <label htmlFor={`amenity-${amenity}`} className="ml-2 text-sm text-gray-700 dark:text-gray-300 capitalize">
+                                                {amenity.replace('_', ' ')}
+                                            </label>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
 
                             <div className="sm:col-span-6">

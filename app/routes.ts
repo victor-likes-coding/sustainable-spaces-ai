@@ -33,6 +33,10 @@ export default [
         route("user/:id", "routes/users/detail.tsx"),
         route("user/:id/edit", "routes/users/edit.tsx"),
         route("user/:id/property", "routes/users/properties.tsx"),
+
+        // New Feature Routes
+        route("search", "routes/search.tsx"),
+        route("tenants", "routes/tenants.tsx"),
     ]),
 
 ] satisfies RouteConfig;
