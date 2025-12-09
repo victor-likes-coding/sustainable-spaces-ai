@@ -1,4 +1,4 @@
-import { Link, useLoaderData } from "react-router";
+import { Form, Link, useLoaderData } from "react-router";
 import { prisma } from "~/services/db.server";
 import { requireUser } from "~/services/auth.server";
 import type { Route } from "./+types/inbox";
@@ -34,6 +34,64 @@ export async function loader({ request }: Route.LoaderArgs) {
     return { user, incomingRequests, outgoingRequests };
 }
 
+export async function action({ request }: Route.ActionArgs) {
+    const user = await requireUser(request);
+    const formData = await request.formData();
+    const intent = formData.get("intent");
+    const requestId = formData.get("requestId") as string;
+
+    if (!requestId) return null;
+
+    if (intent === "approve") {
+        // Approve logic:
+        // 1. Update RentRequest to APPROVED
+        // 2. Update Property to RENTING
+        // 3. Reject other pending requests for this property? (Optional but good practice) - Skipping for now to keep it simple
+
+        const rentRequest = await prisma.rentRequest.findUnique({
+            where: { id: requestId },
+            include: { property: true }
+        });
+
+        if (!rentRequest || rentRequest.property.ownerId !== user.id) {
+            throw new Response("Unauthorized", { status: 401 });
+        }
+
+        await prisma.$transaction([
+            prisma.rentRequest.update({
+                where: { id: requestId },
+                data: { status: "APPROVED" }
+            }),
+            prisma.property.update({
+                where: { id: rentRequest.propertyId },
+                data: { status: "RENTING" }
+            })
+        ]);
+
+        return { success: true };
+    }
+
+    if (intent === "reject") {
+        const rentRequest = await prisma.rentRequest.findUnique({
+            where: { id: requestId },
+            include: { property: true }
+        });
+
+        if (!rentRequest || rentRequest.property.ownerId !== user.id) {
+            throw new Response("Unauthorized", { status: 401 });
+        }
+
+        await prisma.rentRequest.update({
+            where: { id: requestId },
+            data: { status: "REJECTED" }
+        });
+
+        return { success: true };
+    }
+
+    return null;
+}
+
 export default function Inbox() {
     const { user, incomingRequests, outgoingRequests } = useLoaderData<typeof loader>();
 
@@ -50,7 +108,7 @@ export default function Inbox() {
                         </div>
                         <ul className="divide-y divide-gray-200 dark:divide-slate-700">
                             {incomingRequests.map((req) => (
-                                <li key={req.id} className="px-4 py-4 sm:px-6">
+                                <li key={req.id} className="px-4 py-4 sm:px-6 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors">
                                     <div className="flex items-center justify-between">
                                         <p className="text-sm font-medium text-emerald-600 truncate">
                                             {req.property.address}
@@ -74,11 +132,49 @@ export default function Inbox() {
                                             <p>{new Date(req.createdAt).toLocaleDateString()}</p>
                                         </div>
                                     </div>
-                                    <div className="mt-2 text-sm text-gray-500 dark:text-slate-400">
-                                        Message: {req.message || "No message"}
+
+                                    <div className="mt-2 sm:flex sm:justify-between items-center bg-gray-50 dark:bg-slate-900/50 p-3 rounded-md">
+                                        <div>
+                                            <span className="text-xs text-gray-500 uppercase font-semibold">Offer</span>
+                                            <p className="text-lg font-bold text-gray-900 dark:text-gray-100">
+                                                ${req.offerAmount?.toLocaleString() ?? req.property.rentAmount.toLocaleString()}
+                                                <span className="text-sm font-normal text-gray-500">/mo</span>
+                                            </p>
+                                            {req.offerAmount && req.offerAmount < req.property.rentAmount && (
+                                                <p className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">
+                                                    (${req.property.rentAmount - req.offerAmount} below asking)
+                                                </p>
+                                            )}
+                                        </div>
+                                        <div className="mt-2 sm:mt-0 text-sm italic text-gray-600 dark:text-gray-400 max-w-xs">
+                                            "{req.message}"
+                                        </div>
                                     </div>
 
-                                    {/* Action buttons could go here (Approve/Reject) - MVP skip for now */}
+                                    {req.status === 'PENDING' && (
+                                        <div className="mt-4 flex justify-end space-x-3">
+                                            <Form method="post">
+                                                <input type="hidden" name="requestId" value={req.id} />
+                                                <input type="hidden" name="intent" value="reject" />
+                                                <button
+                                                    type="submit"
+                                                    className="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-slate-600 shadow-sm text-xs font-medium rounded text-gray-700 dark:text-gray-200 bg-white dark:bg-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                                                >
+                                                    Reject
+                                                </button>
+                                            </Form>
+                                            <Form method="post">
+                                                <input type="hidden" name="requestId" value={req.id} />
+                                                <input type="hidden" name="intent" value="approve" />
+                                                <button
+                                                    type="submit"
+                                                    className="inline-flex items-center px-3 py-1.5 border border-transparent shadow-sm text-xs font-medium rounded text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
+                                                >
+                                                    Approve & Rent
+                                                </button>
+                                            </Form>
+                                        </div>
+                                    )}
                                 </li>
                             ))}
                             {incomingRequests.length === 0 && (

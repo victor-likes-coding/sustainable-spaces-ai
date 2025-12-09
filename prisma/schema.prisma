@@ -64,6 +64,7 @@ model RentRequest {
   
   status      String    @default("PENDING") // PENDING, APPROVED, REJECTED
   message     String?
+  offerAmount Float?    // The monthly rent offered by the renter
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

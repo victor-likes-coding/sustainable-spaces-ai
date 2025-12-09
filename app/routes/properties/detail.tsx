@@ -11,6 +11,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
         include: { owner: true }
     });
 
+    let existingRentRequest = null;
+    if (user && property) {
+        existingRentRequest = await prisma.rentRequest.findFirst({
+            where: {
+                propertyId: property.id,
+                renterId: user.id
+            }
+        });
+    }
+
     // Mock Data Handling
     if (!property && params.id && params.id.startsWith("mock-")) {
         const mockId = params.id;
@@ -51,7 +61,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
                 bedrooms: 1,
                 bathrooms: 1,
                 sqFt: 850,
-                garage: 0,
+                garage: 2, // Converted to number as per schema
                 createdAt: new Date(),
                 updatedAt: new Date(),
                 owner: user || { id: 'mock-owner', name: 'Mock Owner', email: 'mock@example.com' }
@@ -80,7 +90,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
         if (mockProperty) {
             // @ts-ignore
-            return { property: mockProperty, user };
+            return { property: mockProperty, user, existingRentRequest: null };
         }
     }
 
@@ -88,34 +98,84 @@ export async function loader({ request, params }: Route.LoaderArgs) {
         throw new Response("Not Found", { status: 404 });
     }
 
-    return { property, user };
+    return { property, user, existingRentRequest };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
     const user = await getUser(request);
     if (!user) throw redirect("/login");
 
-    const property = await prisma.property.findUnique({ where: { id: params.id } });
-    if (!property) throw new Response("Not Found", { status: 404 });
+    const formData = await request.formData();
+    const intent = formData.get("intent");
 
-    if (property.ownerId !== user.id) {
-        throw new Response("Unauthorized", { status: 401 });
+    if (intent === "delete") {
+        const property = await prisma.property.findUnique({ where: { id: params.id } });
+        if (!property) throw new Response("Not Found", { status: 404 });
+        if (property.ownerId !== user.id) throw new Response("Unauthorized", { status: 401 });
+
+        await prisma.property.update({
+            where: { id: params.id },
+            data: { status: "INACTIVE" }
+        });
+        await prisma.property.delete({ where: { id: params.id } });
+        return redirect("/dashboard/property");
     }
 
-    await prisma.property.update({
-        where: { id: params.id },
-        data: { status: "INACTIVE" }
-    });
+    if (intent === "request-rent") {
+        // Upsert Rent Request (Create or Update)
+        const propertyId = params.id;
+        const offerAmount = parseFloat(formData.get("offerAmount") as string);
+        const message = formData.get("message") as string;
 
-    await prisma.property.delete({ where: { id: params.id } });
+        const existing = await prisma.rentRequest.findFirst({
+            where: {
+                propertyId: propertyId!,
+                renterId: user.id
+            }
+        });
 
-    return redirect("/property");
+        if (existing) {
+            await prisma.rentRequest.update({
+                where: { id: existing.id },
+                data: {
+                    offerAmount: offerAmount,
+                    message: message,
+                    // Optionally reset status or keep it? 
+                    // If it was rejected, maybe reset to pending? 
+                    // For now, let's reset to PENDING if we are editing.
+                    status: "PENDING"
+                }
+            });
+        } else {
+            await prisma.rentRequest.create({
+                data: {
+                    propertyId: propertyId!,
+                    renterId: user.id,
+                    status: "PENDING",
+                    offerAmount: offerAmount,
+                    message: message
+                }
+            });
+        }
+
+        // Use a flash message or just redirect to inbox
+        return redirect("/dashboard/inbox");
+    }
+
+    return null;
 }
 
 export default function PropertyDetail() {
-    const { property, user } = useLoaderData<typeof loader>();
+    const { property, user, existingRentRequest } = useLoaderData<typeof loader>();
     const isOwner = user?.id === property.ownerId;
     const images = property.images ? JSON.parse(property.images) : [];
+
+    const [applyModalOpen, setApplyModalOpen] = useState(false);
+    // Pre-fill if exists, else default to rentAmount
+    const [offerAmount, setOfferAmount] = useState(existingRentRequest ? existingRentRequest.offerAmount : property.rentAmount);
+
+    // Also might want to pre-fill message if we had it, but schema might not have it or it's not in the loader details fully typed yet. 
+    // Wait, prisma.rentRequest includes message.
 
     const [lightboxOpen, setLightboxOpen] = useState(false);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -188,6 +248,7 @@ export default function PropertyDetail() {
                         </Link>
                         <div className="h-4 w-px bg-gray-300 dark:bg-slate-600"></div>
                         <Form method="post" onSubmit={(e) => !confirm("Are you sure you want to delete this listing?") && e.preventDefault()}>
+                            <input type="hidden" name="intent" value="delete" />
                             <button
                                 type="submit"
                                 className="p-2 text-gray-400 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-500 transition-colors"
@@ -336,12 +397,12 @@ export default function PropertyDetail() {
                                 <span className="text-4xl font-bold text-emerald-600">{formatCurrency(property.rentAmount)}</span>
                             </div>
 
-                            <Link
-                                to={`/dashboard/rental/apply/${property.id}`} // Assuming route exists or will exist
+                            <button
+                                onClick={() => setApplyModalOpen(true)}
                                 className="w-full flex items-center justify-center px-8 py-4 border border-transparent rounded-lg shadow-sm text-lg font-medium text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-colors"
                             >
-                                Apply Now
-                            </Link>
+                                {existingRentRequest ? "Edit Application" : "Apply Now"}
+                            </button>
 
                             <button className="mt-4 w-full flex items-center justify-center px-8 py-4 border border-emerald-600 rounded-lg shadow-sm text-lg font-medium text-emerald-600 bg-transparent hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-colors">
                                 Tour this home
@@ -388,6 +449,99 @@ export default function PropertyDetail() {
 
                     <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white/80 font-medium">
                         {currentImageIndex + 1} / {images.length}
+                    </div>
+                </div>
+            )}
+
+            {/* Application Modal */}
+            {applyModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    {/* Backdrop */}
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={() => setApplyModalOpen(false)}></div>
+
+                    {/* Modal Panel */}
+                    <div className="relative bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-lg w-full overflow-hidden animate-fade-in-up z-10 mx-auto">
+                        <Form method="post">
+                            <input type="hidden" name="intent" value="request-rent" />
+                            <div className="px-6 py-6 border-b border-gray-100 dark:border-slate-700">
+                                <div className="flex items-center space-x-4">
+                                    <div className="flex-shrink-0 h-10 w-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                                        <svg className="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                                            Apply for Residence
+                                        </h3>
+                                        <p className="text-sm text-gray-500 dark:text-gray-400">{property.address}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="px-6 py-6 space-y-6">
+                                <div>
+                                    <label htmlFor="offerAmount" className="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">
+                                        Proposed Monthly Rent
+                                    </label>
+                                    <div className="relative rounded-md shadow-sm">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <span className="text-gray-500 sm:text-sm">$</span>
+                                        </div>
+                                        <input
+                                            type="number"
+                                            name="offerAmount"
+                                            id="offerAmount"
+                                            value={offerAmount}
+                                            onChange={(e) => setOfferAmount(parseFloat(e.target.value))}
+                                            className="focus:ring-emerald-500 focus:border-emerald-500 block w-full pl-7 pr-12 sm:text-lg border-gray-300 dark:border-slate-600 rounded-md py-3 dark:bg-slate-700 dark:text-white font-semibold"
+                                            required
+                                        />
+                                        <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                            <span className="text-gray-500 sm:text-sm">USD/mo</span>
+                                        </div>
+                                    </div>
+                                    {offerAmount < property.rentAmount && (
+                                        <div className="mt-3 flex items-start p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-md border border-yellow-200 dark:border-yellow-800/50">
+                                            <svg className="h-5 w-5 text-yellow-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+                                            <p className="text-sm text-yellow-700 dark:text-yellow-200 font-medium">
+                                                Your offer is ${formatCurrency(property.rentAmount - offerAmount)} below asking price.
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label htmlFor="message" className="block text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">
+                                        Note to Homeowner
+                                    </label>
+                                    <textarea
+                                        name="message"
+                                        id="message"
+                                        rows={4}
+                                        defaultValue={existingRentRequest?.message || ""}
+                                        className="shadow-sm focus:ring-emerald-500 focus:border-emerald-500 block w-full sm:text-sm border border-gray-300 dark:border-slate-600 rounded-md p-3 dark:bg-slate-700 dark:text-white"
+                                        placeholder="Introduce yourself, share your move-in date, and explain why you're a great fit..."
+                                    ></textarea>
+                                </div>
+                            </div>
+
+                            <div className="bg-gray-50 dark:bg-slate-700/30 px-6 py-4 flex flex-row-reverse gap-3">
+                                <button
+                                    type="submit"
+                                    className="w-full sm:w-auto inline-flex justify-center rounded-lg border border-transparent shadow-sm px-6 py-3 bg-emerald-600 text-base font-bold text-white hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-all"
+                                >
+                                    {existingRentRequest ? "Update Application" : "Send Application"}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setApplyModalOpen(false)}
+                                    className="w-full sm:w-auto inline-flex justify-center rounded-lg border border-gray-300 dark:border-slate-600 shadow-sm px-6 py-3 bg-white dark:bg-slate-800 text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-all"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </Form>
                     </div>
                 </div>
             )}

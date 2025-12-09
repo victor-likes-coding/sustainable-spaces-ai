@@ -70,7 +70,7 @@ export default function DashboardLayout() {
     ];
 
     return (
-        <div className="min-h-screen bg-gray-100 dark:bg-dark-bg transition-colors duration-200">
+        <div className="min-h-screen bg-dark-bg text-gray-100 transition-colors duration-200">
             {showWelcome && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-emerald-600 animate-fadeOut pointer-events-none">
                     <div className="text-center animate-bounceIn">

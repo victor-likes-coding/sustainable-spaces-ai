@@ -21,9 +21,25 @@ export async function loader({ request }: Route.LoaderArgs) {
         }
     });
 
+    // Check for active rental (as a renter)
+    const activeRentRequest = await prisma.rentRequest.findFirst({
+        where: {
+            renterId: user.id,
+            status: "APPROVED"
+        },
+        include: {
+            property: {
+                include: {
+                    owner: true
+                }
+            }
+        }
+    });
+
     return {
         activePropertiesCount,
         totalPropertiesCount,
+        activeRentRequest,
         // Mock data for other widgets
         rentCollected: 12450.00,
         rentGrowth: 15.8,
@@ -129,6 +145,73 @@ export default function DashboardIndex() {
 
     return (
         <div>
+            {/* Renter Dashboard Section */}
+            {data.activeRentRequest && (
+                <div className="mb-10 animate-fade-in-up">
+                    <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center">
+                        <span className="mr-2">🏠</span> Current Home
+                    </h2>
+                    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-emerald-100 dark:border-emerald-900/30 overflow-hidden">
+                        <div className="md:flex">
+                            {/* Property Image & Basic Info */}
+                            <div className="md:w-1/3 bg-gray-50 dark:bg-slate-900/50 relative">
+                                {data.activeRentRequest.property.images ? (
+                                    <img
+                                        src={JSON.parse(data.activeRentRequest.property.images)[0]}
+                                        alt="Property"
+                                        className="w-full h-48 md:h-full object-cover"
+                                    />
+                                ) : (
+                                    <div className="w-full h-48 md:h-full bg-gray-200 dark:bg-slate-700 flex items-center justify-center">
+                                        <span className="text-gray-400">No Image</span>
+                                    </div>
+                                )}
+                                <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/80 to-transparent p-4">
+                                    <p className="text-white font-bold text-lg">{data.activeRentRequest.property.address}</p>
+                                    <p className="text-gray-300 text-sm">{data.activeRentRequest.property.city}, {data.activeRentRequest.property.state}</p>
+                                </div>
+                            </div>
+
+                            {/* Rent Status & Actions */}
+                            <div className="p-6 md:w-2/3 flex flex-col justify-between">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+                                    <div className="bg-emerald-50 dark:bg-emerald-900/20 p-4 rounded-lg border border-emerald-100 dark:border-emerald-800/50">
+                                        <p className="text-sm text-emerald-800 dark:text-emerald-300 font-medium uppercase tracking-wide">Next Payment Due</p>
+                                        <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-100 mt-1">May 1, 2024</p>
+                                        <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">Autopay is <span className="font-bold">ON</span></p>
+                                    </div>
+                                    <div className="bg-gray-50 dark:bg-slate-700/50 p-4 rounded-lg border border-gray-100 dark:border-slate-600">
+                                        <p className="text-sm text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wide">Amount Due</p>
+                                        <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+                                            ${(data.activeRentRequest.offerAmount ?? data.activeRentRequest.property.rentAmount).toLocaleString()}
+                                        </p>
+                                        <div className="mt-2">
+                                            <button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-2 px-4 rounded shadow-sm transition-colors">
+                                                Pay Now
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="border-t border-gray-100 dark:border-slate-700 pt-4 flex flex-wrap gap-3">
+                                    <a
+                                        href={`mailto:${data.activeRentRequest.property.owner.email}?subject=Regarding ${data.activeRentRequest.property.address}`}
+                                        className="flex items-center text-sm text-gray-600 dark:text-gray-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium transition-colors bg-white dark:bg-slate-700 px-3 py-2 rounded border border-gray-200 dark:border-slate-600 hover:border-emerald-300"
+                                    >
+                                        <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+                                        Contact Homeowner
+                                    </a>
+                                    <button className="flex items-center text-sm text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors bg-white dark:bg-slate-700 px-3 py-2 rounded border border-gray-200 dark:border-slate-600 hover:border-red-300">
+                                        <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                        Report Issue
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Stats Grid */}
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 {stats.map((item) => (

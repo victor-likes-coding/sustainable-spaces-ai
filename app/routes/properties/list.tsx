@@ -87,7 +87,7 @@ export default function PropertyList() {
     return (
         <div className="max-w-5xl mx-auto">
             <div className="flex justify-end mb-4">
-                {user?.role === "HOMEOWNER" && (
+                {user && (
                     <Link
                         to="/dashboard/property/add"
                         className="ml-3 inline-flex items-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 transition-colors"
@@ -160,37 +160,46 @@ export default function PropertyList() {
                                     <span className="ml-1 group-hover:translate-x-1 transition-transform">→</span>
                                 </Link>
 
-                                {/* Manage Actions Dropdown */}
-                                <details className="relative group/dropdown">
-                                    <summary className="list-none cursor-pointer inline-flex items-center px-4 py-2 border border-gray-300 dark:border-slate-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600 focus:outline-none">
-                                        Manage
-                                        <svg className="ml-2 -mr-1 h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
-                                            <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                                        </svg>
-                                    </summary>
-                                    <div className="absolute right-0 bottom-full sm:bottom-auto sm:top-full mt-2 w-48 rounded-md shadow-lg bg-white dark:bg-slate-700 ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
-                                        <div className="py-1">
-                                            <button
-                                                onClick={() => alert("Cleaner booking feature coming soon!")}
-                                                className="w-full text-left block px-4 py-2 text-sm text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-600"
-                                            >
-                                                🧹 Book a Cleaner
-                                            </button>
-                                            <button
-                                                onClick={() => alert("Selling feature coming soon!")}
-                                                className="w-full text-left block px-4 py-2 text-sm text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-600"
-                                            >
-                                                💰 Sell Property
-                                            </button>
-                                            <Link
-                                                to={`/dashboard/property/${property.id}/delete`}
-                                                className="w-full text-left block px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
-                                            >
-                                                🗑️ Remove Listing
-                                            </Link>
+                                {/* Manage Actions Dropdown for Owners, Apply Button for Renters */}
+                                {user && user.id === property.ownerId ? (
+                                    <details className="relative group/dropdown">
+                                        <summary className="list-none cursor-pointer inline-flex items-center px-4 py-2 border border-gray-300 dark:border-slate-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600 focus:outline-none">
+                                            Manage
+                                            <svg className="ml-2 -mr-1 h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                                                <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                                            </svg>
+                                        </summary>
+                                        <div className="absolute right-0 bottom-full sm:bottom-auto sm:top-full mt-2 w-48 rounded-md shadow-lg bg-white dark:bg-slate-700 ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
+                                            <div className="py-1">
+                                                <button
+                                                    onClick={() => alert("Cleaner booking feature coming soon!")}
+                                                    className="w-full text-left block px-4 py-2 text-sm text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-600"
+                                                >
+                                                    🧹 Book a Cleaner
+                                                </button>
+                                                <button
+                                                    onClick={() => alert("Selling feature coming soon!")}
+                                                    className="w-full text-left block px-4 py-2 text-sm text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-600"
+                                                >
+                                                    💰 Sell Property
+                                                </button>
+                                                <Link
+                                                    to={`/dashboard/property/${property.id}/delete`}
+                                                    className="w-full text-left block px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                                >
+                                                    🗑️ Remove Listing
+                                                </Link>
+                                            </div>
                                         </div>
-                                    </div>
-                                </details>
+                                    </details>
+                                ) : (
+                                    <Link
+                                        to={`/dashboard/property/${property.id}`}
+                                        className="inline-flex items-center px-4 py-2 border border-emerald-600 shadow-sm text-sm font-medium rounded-md text-emerald-600 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-colors"
+                                    >
+                                        Apply to Rent
+                                    </Link>
+                                )}
                             </div>
                         </div>
                     </div>
