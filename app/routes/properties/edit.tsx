@@ -19,7 +19,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
         throw new Response("Unauthorized", { status: 401 });
     }
 
-    return { property };
+    return { property, user };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -90,7 +90,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function EditProperty() {
-    const { property } = useLoaderData<typeof loader>();
+    const { property, user } = useLoaderData<typeof loader>();
     const actionData = useActionData<{ error?: string }>();
     const navigation = useNavigation();
     const isSubmitting = navigation.state === "submitting";
@@ -104,8 +104,8 @@ export default function EditProperty() {
                 <h3 className="text-xl font-bold leading-6 text-gray-900 dark:text-slate-100">Edit Property</h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Update your listing details below.</p>
 
-                {/* Calculator Helper */}
-                <RentCalculator defaultPiti={property.monthlyExpenses || 0} />
+                {/* Calculator Helper - Only for Admin */}
+                <RentCalculator defaultPiti={property.monthlyExpenses || 0} user={user} />
 
 
                 {isRenting && (
@@ -254,9 +254,12 @@ export default function EditProperty() {
     );
 }
 
-function RentCalculator({ defaultPiti }: { defaultPiti: number }) {
+function RentCalculator({ defaultPiti, user }: { defaultPiti: number, user: any }) {
     const [piti, setPiti] = useState(defaultPiti);
     const [calculatedRent, setCalculatedRent] = useState(0);
+
+    // Check perm
+    const showCalculator = user.role === "ADMIN" || user.role === "STAFF";
 
     // Initial calculation on mount
     useState(() => {
@@ -264,11 +267,12 @@ function RentCalculator({ defaultPiti }: { defaultPiti: number }) {
     });
 
     function calculateRecommendRent(val: number) {
-        // Formula: PITI * 1.28 + 15%
-        const subtotal = val * 1.28;
-        const total = subtotal * 1.15;
+        // Formula: PITI * 1.28 (No markup)
+        const total = val * 1.28;
         setCalculatedRent(Math.round(total));
     }
+
+    if (!showCalculator) return <input type="hidden" name="monthlyExpenses" value={piti || 0} />;
 
     return (
         <div className="mt-6 bg-emerald-50 dark:bg-emerald-900/20 p-4 rounded-lg border border-emerald-100 dark:border-emerald-800">
@@ -310,7 +314,7 @@ function RentCalculator({ defaultPiti }: { defaultPiti: number }) {
                 </div>
             </div>
             <p className="text-xs text-emerald-600/80 dark:text-emerald-400/70 mt-2">
-                Includes buffers for CapEx (10%), Management (5%), Vacancy (5%) + 15% Markup.
+                Includes buffers for CapEx (10%), Management (5%), Vacancy (5%).
             </p>
         </div>
     );

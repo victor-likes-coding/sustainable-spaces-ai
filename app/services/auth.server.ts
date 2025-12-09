@@ -80,3 +80,19 @@ export async function requireUser(request: Request) {
         return user;
     }
 }
+
+export async function requireAdmin(request: Request) {
+    const user = await requireUser(request);
+    if (user.role !== "ADMIN") {
+        throw new Response("Forbidden: Admin access required", { status: 403 });
+    }
+    return user;
+}
+
+export async function requireStaff(request: Request) {
+    const user = await requireUser(request);
+    if (user.role !== "ADMIN" && user.role !== "STAFF") {
+        throw new Response("Forbidden: Staff access required", { status: 403 });
+    }
+    return user;
+}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Form, Link, redirect, useNavigate, useNavigation } from "react-router";
+import { Form, Link, redirect, useNavigate, useNavigation, useLoaderData } from "react-router";
 import { getUser } from "~/services/auth.server";
 import { prisma } from "~/services/db.server";
 import type { Route } from "./+types/new";
@@ -63,6 +63,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function AddProperty() {
+    const { user } = useLoaderData<typeof loader>();
     const navigation = useNavigation();
     const isSubmitting = navigation.state === "submitting";
 
@@ -196,31 +197,29 @@ export default function AddProperty() {
                 )}
 
                 {step === "REVIEW" && scrapedData && (
-                    <PropertyForm scrapedData={scrapedData} setStep={setStep} isSubmitting={isSubmitting} />
+                    <PropertyForm scrapedData={scrapedData} setStep={setStep} isSubmitting={isSubmitting} user={user} />
                 )}
             </div>
         </div>
     );
 }
 
-function PropertyForm({ scrapedData, setStep, isSubmitting }: { scrapedData: any, setStep: (s: any) => void, isSubmitting: boolean }) {
+function PropertyForm({ scrapedData, setStep, isSubmitting, user }: { scrapedData: any, setStep: (s: any) => void, isSubmitting: boolean, user: any }) {
     // Calculator State
     const [piti, setPiti] = useState<number>(0);
     const [calculatedRent, setCalculatedRent] = useState<number>(0);
 
     const calculateRecommendRent = (pitiVal: number) => {
-        // Formula: PITI * 1.28 + 15%
+        // Formula: PITI * 1.28 (No markup for general guidance)
         // Breakdown:
         // Base = PITI
         // Essential Fees = PITI * 0.28 (Capex 10% + Mgmt 5% + Vacancy 5% + Other ~8%)
-        // Subtotal = PITI * 1.28
-        // Flat Rate Markup = Subtotal * 0.15
-        // Total = Subtotal + Markup
 
-        const subtotal = pitiVal * 1.28;
-        const total = subtotal * 1.15;
+        const total = pitiVal * 1.28;
         setCalculatedRent(Math.round(total));
     };
+
+    const showCalculator = user.role === "ADMIN" || user.role === "STAFF";
 
     return (
         <Form method="post" className="p-8 space-y-6 animate-fade-in">
@@ -229,49 +228,55 @@ function PropertyForm({ scrapedData, setStep, isSubmitting }: { scrapedData: any
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">We found these details. Please review and edit if necessary.</p>
             </div>
 
-            {/* Rent Calculator Helper */}
-            <div className="bg-emerald-50 dark:bg-emerald-900/20 p-4 rounded-lg border border-emerald-100 dark:border-emerald-800 mb-6">
-                <h4 className="flex items-center text-sm font-semibold text-emerald-800 dark:text-emerald-300 mb-2">
-                    <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                    </svg>
-                    Sustainable Rent Calculator
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                    <div>
-                        <label htmlFor="piti-calc" className="block text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                            Monthly Expenses (PITI)
-                        </label>
-                        <div className="mt-1 relative rounded-md shadow-sm">
-                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <span className="text-gray-500 sm:text-xs">$</span>
+            {/* Rent Calculator Helper - Only for Staff/Admin */}
+            {showCalculator && (
+                <div className="bg-emerald-50 dark:bg-emerald-900/20 p-4 rounded-lg border border-emerald-100 dark:border-emerald-800 mb-6">
+                    <h4 className="flex items-center text-sm font-semibold text-emerald-800 dark:text-emerald-300 mb-2">
+                        <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        Sustainable Rent Calculator
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                        <div>
+                            <label htmlFor="piti-calc" className="block text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                                Monthly Expenses (PITI)
+                            </label>
+                            <div className="mt-1 relative rounded-md shadow-sm">
+                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <span className="text-gray-500 sm:text-xs">$</span>
+                                </div>
+                                <input
+                                    type="number"
+                                    id="piti-calc"
+                                    name="monthlyExpenses" // Bind this to form submission too
+                                    className="focus:ring-emerald-500 focus:border-emerald-500 block w-full pl-6 sm:text-sm border-gray-300 rounded-md py-1.5 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
+                                    placeholder="0.00"
+                                    value={piti || ''}
+                                    onChange={(e) => {
+                                        const val = parseFloat(e.target.value) || 0;
+                                        setPiti(val);
+                                        calculateRecommendRent(val);
+                                    }}
+                                />
                             </div>
-                            <input
-                                type="number"
-                                id="piti-calc"
-                                name="monthlyExpenses" // Bind this to form submission too
-                                className="focus:ring-emerald-500 focus:border-emerald-500 block w-full pl-6 sm:text-sm border-gray-300 rounded-md py-1.5 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
-                                placeholder="0.00"
-                                value={piti || ''}
-                                onChange={(e) => {
-                                    const val = parseFloat(e.target.value) || 0;
-                                    setPiti(val);
-                                    calculateRecommendRent(val);
-                                }}
-                            />
+                        </div>
+                        <div>
+                            <div className="text-xs text-emerald-700 dark:text-emerald-400 mb-1">Recommended Rent:</div>
+                            <div className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
+                                ${calculatedRent.toLocaleString()} <span className="text-xs font-normal">/mo</span>
+                            </div>
                         </div>
                     </div>
-                    <div>
-                        <div className="text-xs text-emerald-700 dark:text-emerald-400 mb-1">Recommended Rent:</div>
-                        <div className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
-                            ${calculatedRent.toLocaleString()} <span className="text-xs font-normal">/mo</span>
-                        </div>
-                    </div>
+                    <p className="text-xs text-emerald-600/80 dark:text-emerald-400/70 mt-2">
+                        Includes buffers for CapEx (10%), Management (5%), Vacancy (5%).
+                    </p>
                 </div>
-                <p className="text-xs text-emerald-600/80 dark:text-emerald-400/70 mt-2">
-                    Includes buffers for CapEx (10%), Management (5%), Vacancy (5%) + 15% Markup.
-                </p>
-            </div>
+            )}
+
+            {!showCalculator && (
+                <input type="hidden" name="monthlyExpenses" value="0" />
+            )}
 
             <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
                 {/* Address Fields */}
