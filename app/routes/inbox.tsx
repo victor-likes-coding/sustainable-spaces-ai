@@ -147,7 +147,7 @@ export default function Inbox() {
                                             )}
                                         </div>
                                         <div className="mt-2 sm:mt-0 text-sm italic text-gray-600 dark:text-gray-400 max-w-xs">
-                                            "{req.message}"
+                                            "{req.message || 'No message provided'}"
                                         </div>
                                     </div>
 

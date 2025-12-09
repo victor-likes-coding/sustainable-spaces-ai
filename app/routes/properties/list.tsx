@@ -144,6 +144,16 @@ export default function PropertyList() {
                                         <div className="text-xs text-gray-500 dark:text-slate-500 font-medium uppercase tracking-wide">
                                             / Month
                                         </div>
+                                        {property.status === 'RENTING' && (
+                                            <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300">
+                                                Rented
+                                            </span>
+                                        )}
+                                        {property.availableFrom && new Date(property.availableFrom) > new Date() && (
+                                            <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                                                Available {new Date(property.availableFrom).toLocaleDateString()}
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
                                 <p className="mt-4 text-sm text-gray-600 dark:text-slate-300 line-clamp-2">

@@ -232,6 +232,11 @@ export default function PropertyDetail() {
                     </h1>
                     <p className="mt-2 text-lg text-gray-500 dark:text-gray-400">
                         {property.city}, {property.state} {property.zip}
+                        {property.availableFrom && new Date(property.availableFrom) > new Date() && (
+                            <span className="ml-3 inline-flex items-center px-3 py-0.5 rounded-full text-sm font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                                Available on {new Date(property.availableFrom).toLocaleDateString()}
+                            </span>
+                        )}
                     </p>
                 </div>
 

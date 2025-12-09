@@ -41,8 +41,21 @@ export async function action({ request, params }: Route.ActionArgs) {
     const description = formData.get("description") as string;
     const imageUrl = formData.get("imageUrl") as string; // Single URL for MVP
 
+    const availableFromStr = formData.get("availableFrom") as string;
+    const availableFrom = availableFromStr ? new Date(availableFromStr) : null;
+
     if (!address || !city || !state || !zip || !rentAmount) {
         return { error: "Missing required fields" };
+    }
+
+    // Validation: 2 weeks minimum if currently renting
+    if (property.status === 'RENTING' && availableFrom) {
+        const twoWeeksFromNow = new Date();
+        twoWeeksFromNow.setDate(twoWeeksFromNow.getDate() + 14);
+        // Normalize comparison (ignore time) if needed, but simple comparison is okay
+        if (availableFrom < twoWeeksFromNow) {
+            return { error: "For currently rented properties, availability date must be at least 2 weeks from today." };
+        }
     }
 
     const images = imageUrl ? JSON.stringify([imageUrl]) : property.images;
@@ -61,6 +74,7 @@ export async function action({ request, params }: Route.ActionArgs) {
             garage,
             description,
             images,
+            availableFrom,
         }
     });
 
@@ -150,6 +164,17 @@ export default function EditProperty() {
                                 <div className="sm:col-span-1">
                                     <label htmlFor="garage" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Garage</label>
                                     <input type="number" name="garage" id="garage" min="0" defaultValue={property.garage} required className="mt-1 shadow-sm focus:ring-emerald-500 focus:border-emerald-500 block w-full sm:text-sm border-gray-300 dark:border-slate-600 rounded-md py-2 px-3 border dark:bg-slate-700 dark:text-white" />
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <label htmlFor="availableFrom" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Available Date</label>
+                                    <input
+                                        type="date"
+                                        name="availableFrom"
+                                        id="availableFrom"
+                                        defaultValue={property.availableFrom ? new Date(property.availableFrom).toISOString().split('T')[0] : (isRenting ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : '')}
+                                        className="mt-1 shadow-sm focus:ring-emerald-500 focus:border-emerald-500 block w-full sm:text-sm border-gray-300 dark:border-slate-600 rounded-md py-2 px-3 border dark:bg-slate-700 dark:text-white"
+                                    />
+                                    {isRenting && <p className="mt-1 text-xs text-gray-500">Default: 30 days from now. Min: 2 weeks.</p>}
                                 </div>
                             </div>
                         </div>
