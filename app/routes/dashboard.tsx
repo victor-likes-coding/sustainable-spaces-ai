@@ -213,7 +213,7 @@ export default function DashboardLayout() {
                                             location.pathname.includes('/inbox') ? 'Inbox' :
                                                 location.pathname.includes('/user') ? 'Profile' :
                                                     location.pathname.includes('/crowdfund') ? 'Crowdfund' :
-                                                        'Dashboard'}
+                                                        ''}
                                 </h1>
                             </div>
                             <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
