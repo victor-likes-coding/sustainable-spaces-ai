@@ -35,6 +35,7 @@ model Property {
   state       String
   zip         String
   rentAmount  Float
+  monthlyExpenses Float? @default(0) // PITI (Principal, Interest, Taxes, Insurance)
   
   description String?
   images      String?   // JSON string of image URLs

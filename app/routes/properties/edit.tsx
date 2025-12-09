@@ -1,4 +1,5 @@
 import { redirect, Form, useLoaderData, useNavigation, useActionData, Link } from "react-router";
+import { useState } from "react";
 import { prisma } from "~/services/db.server";
 import { requireUser } from "~/services/auth.server";
 import type { Route } from "./+types/edit";
@@ -34,6 +35,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     const state = formData.get("state") as string;
     const zip = formData.get("zip") as string;
     const rentAmount = parseFloat(formData.get("rentAmount") as string);
+    const monthlyExpenses = parseFloat(formData.get("monthlyExpenses") as string) || 0;
     const bedrooms = parseInt(formData.get("bedrooms") as string);
     const bathrooms = parseFloat(formData.get("bathrooms") as string);
     const sqFt = parseInt(formData.get("sqFt") as string);
@@ -72,6 +74,7 @@ export async function action({ request, params }: Route.ActionArgs) {
             state,
             zip,
             rentAmount,
+            monthlyExpenses,
             bedrooms,
             bathrooms,
             sqFt,
@@ -100,6 +103,10 @@ export default function EditProperty() {
             <div className="px-4 py-5 sm:p-6">
                 <h3 className="text-xl font-bold leading-6 text-gray-900 dark:text-slate-100">Edit Property</h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Update your listing details below.</p>
+
+                {/* Calculator Helper */}
+                <RentCalculator defaultPiti={property.monthlyExpenses || 0} />
+
 
                 {isRenting && (
                     <div className="mt-4 bg-yellow-50 dark:bg-yellow-900/30 border-l-4 border-yellow-400 p-4">
@@ -243,6 +250,68 @@ export default function EditProperty() {
                     </div>
                 </Form>
             </div>
+        </div>
+    );
+}
+
+function RentCalculator({ defaultPiti }: { defaultPiti: number }) {
+    const [piti, setPiti] = useState(defaultPiti);
+    const [calculatedRent, setCalculatedRent] = useState(0);
+
+    // Initial calculation on mount
+    useState(() => {
+        calculateRecommendRent(defaultPiti);
+    });
+
+    function calculateRecommendRent(val: number) {
+        // Formula: PITI * 1.28 + 15%
+        const subtotal = val * 1.28;
+        const total = subtotal * 1.15;
+        setCalculatedRent(Math.round(total));
+    }
+
+    return (
+        <div className="mt-6 bg-emerald-50 dark:bg-emerald-900/20 p-4 rounded-lg border border-emerald-100 dark:border-emerald-800">
+            <h4 className="flex items-center text-sm font-semibold text-emerald-800 dark:text-emerald-300 mb-2">
+                <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                Sustainable Rent Calculator
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                <div>
+                    <label htmlFor="piti-calc" className="block text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                        Monthly Expenses (PITI)
+                    </label>
+                    <div className="mt-1 relative rounded-md shadow-sm">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <span className="text-gray-500 sm:text-xs">$</span>
+                        </div>
+                        <input
+                            type="number"
+                            id="piti-calc"
+                            name="monthlyExpenses"
+                            className="focus:ring-emerald-500 focus:border-emerald-500 block w-full pl-6 sm:text-sm border-gray-300 rounded-md py-1.5 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
+                            placeholder="0.00"
+                            value={piti || ''}
+                            onChange={(e) => {
+                                const val = parseFloat(e.target.value) || 0;
+                                setPiti(val);
+                                calculateRecommendRent(val);
+                            }}
+                        />
+                    </div>
+                </div>
+                <div>
+                    <div className="text-xs text-emerald-700 dark:text-emerald-400 mb-1">Recommended Rent:</div>
+                    <div className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
+                        ${calculatedRent.toLocaleString()} <span className="text-xs font-normal">/mo</span>
+                    </div>
+                </div>
+            </div>
+            <p className="text-xs text-emerald-600/80 dark:text-emerald-400/70 mt-2">
+                Includes buffers for CapEx (10%), Management (5%), Vacancy (5%) + 15% Markup.
+            </p>
         </div>
     );
 }
