@@ -3,11 +3,27 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --color-dark-bg: #1B283A;
+
+  /* Custom Brand Palette (Overriding Emerald) */
+  --color-emerald-50: #F3F9F5;
+  /* Synthesized lighter shade */
+  --color-emerald-100: #D8F3DC;
+  --color-emerald-200: #B7E4C7;
+  --color-emerald-300: #95D5B2;
+  --color-emerald-400: #74C69D;
+  --color-emerald-500: #52B788;
+  --color-emerald-600: #40916C;
+  --color-emerald-700: #2D6A4F;
+  --color-emerald-800: #1B4332;
+  --color-emerald-900: #081C15;
+  --color-emerald-950: #040E0A;
+  /* Synthesized darker shade */
 }
 
 html,
 body {
-  @apply bg-white dark:bg-gray-950;
+  @apply bg-white dark:bg-dark-bg dark:text-gray-100;
 
   @media (prefers-color-scheme: dark) {
     color-scheme: dark;

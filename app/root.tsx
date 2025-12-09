@@ -5,10 +5,14 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  Link,
+  useLoaderData,
+  useRouteLoaderData
 } from "react-router";
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { getUser } from "~/services/auth.server";
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -23,9 +27,69 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
-export function Layout({ children }: { children: React.ReactNode }) {
+export async function loader({ request }: Route.LoaderArgs) {
+  const user = await getUser(request);
+  return { user };
+}
+
+function Navbar({ user }: { user: Awaited<ReturnType<typeof getUser>> | null }) {
+  // Use a slightly lighter/distinct header background or match the body if desired. 
+  // User liked #1B283A for navbar, which is now the global dark-bg.
+  // We can keep it slate-800 (lighter) or make it transparent/dark-bg to match.
+  // Let's use dark-bg to match the user's specific request for that color on navbar.
   return (
-    <html lang="en">
+    <nav className="bg-white border-b border-gray-200 dark:bg-dark-bg dark:border-slate-700">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between h-16">
+          <div className="flex">
+            <div className="flex-shrink-0 flex items-center">
+              <Link to="/" className="text-xl font-bold text-emerald-600 dark:text-emerald-500">Sustainable Spaces</Link>
+            </div>
+            <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
+              <Link to="/" className="border-transparent text-gray-500 hover:border-emerald-300 hover:text-gray-700 dark:text-slate-100 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                Home
+              </Link>
+              <Link to="/about" className="border-transparent text-gray-500 hover:border-emerald-300 hover:text-gray-700 dark:text-slate-100 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                About
+              </Link>
+              {user && (
+                <Link to="/property" className="border-transparent text-gray-500 hover:border-emerald-300 hover:text-gray-700 dark:text-slate-100 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                  Properties
+                </Link>
+              )}
+            </div>
+          </div>
+          <div className="hidden sm:ml-6 sm:flex sm:items-center">
+            {user ? (
+              <div className="flex items-center space-x-4">
+                <span className="text-sm text-gray-700 dark:text-slate-100">Hello, {user.name}</span>
+                <Form action="/logout" method="post">
+                  <button type="submit" className="text-gray-500 hover:text-gray-700 dark:text-slate-300 dark:hover:text-white font-medium">Logout</button>
+                </Form>
+              </div>
+            ) : (
+              <div className="flex items-center space-x-4">
+                <Link to="/login" className="text-gray-500 hover:text-gray-700 dark:text-slate-100 dark:hover:text-white px-3 py-2 rounded-md text-sm font-medium">Log in</Link>
+                <Link to="/sign-up" className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-md text-sm font-medium">Sign up</Link>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </nav>
+  )
+}
+
+// Needed for the logout button
+import { Form } from "react-router";
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  // Access the loader data from the root route
+  // In v7, useRouteLoaderData can access parent data
+  const data = useRouteLoaderData<typeof loader>("root");
+
+  return (
+    <html lang="en" className="dark">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -33,6 +97,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body>
+        <Navbar user={data?.user ?? null} />
         {children}
         <ScrollRestoration />
         <Scripts />

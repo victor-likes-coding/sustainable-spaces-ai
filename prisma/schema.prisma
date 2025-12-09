@@ -1,0 +1,74 @@
+// This schema is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String?
+  role         String    @default("RENTER") // ADMIN, HOMEOWNER, RENTER
+  
+  properties   Property[]
+  rentRequests RentRequest[]
+  contributions CrowdFundContribution[]
+
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Property {
+  id          String    @id @default(uuid())
+  ownerId     String
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  
+  address     String
+  city        String
+  state       String
+  zip         String
+  rentAmount  Float
+  
+  description String?
+  images      String?   // JSON string of image URLs
+  status      String    @default("ACTIVE") // ACTIVE, INACTIVE
+
+  rentRequests RentRequest[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model RentRequest {
+  id          String    @id @default(uuid())
+  
+  propertyId  String
+  property    Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  
+  renterId    String
+  renter      User      @relation(fields: [renterId], references: [id], onDelete: Cascade)
+  
+  status      String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  message     String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model CrowdFundContribution {
+  id          String    @id @default(uuid())
+  
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  amount      Float
+  
+  createdAt   DateTime  @default(now())
+}
