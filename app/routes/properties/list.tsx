@@ -18,67 +18,145 @@ export default function PropertyList() {
     const { properties, user } = useLoaderData<typeof loader>();
 
     return (
-        <div>
-            <div className="md:flex md:items-center md:justify-between mb-6">
+        <div className="max-w-5xl mx-auto">
+            <div className="md:flex md:items-center md:justify-between mb-8">
                 <div className="min-w-0 flex-1">
                     <h2 className="text-2xl font-bold leading-7 text-gray-900 dark:text-slate-100 sm:truncate sm:text-3xl sm:tracking-tight">
-                        Available Properties
+                        My Properties
                     </h2>
-
+                    <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
+                        Manage your portfolio, listings, and services.
+                    </p>
                 </div>
                 <div className="mt-4 flex md:ml-4 md:mt-0">
                     {user?.role === "HOMEOWNER" && (
                         <Link
                             to="/dashboard/property/add"
-                            className="ml-3 inline-flex items-center rounded-md bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                            className="ml-3 inline-flex items-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 transition-colors"
                         >
-                            List a Property
+                            + List New Property
                         </Link>
                     )}
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-6">
                 {properties.map((property) => (
-                    <div key={property.id} className="bg-white dark:bg-slate-800 overflow-hidden shadow rounded-lg border border-gray-200 dark:border-slate-700">
-                        <div className="h-48 w-full bg-gray-200 dark:bg-slate-700 flex items-center justify-center">
+                    <div key={property.id} className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-gray-200 dark:border-slate-700 overflow-hidden flex flex-col sm:flex-row h-auto sm:h-56 transition-all hover:shadow-xl hover:border-emerald-200 dark:hover:border-slate-600">
+                        {/* Image Section - 33% width on desktop */}
+                        <div className="w-full sm:w-1/3 relative bg-gray-200 dark:bg-slate-700">
                             {property.images ? (
-                                <img src={JSON.parse(property.images)[0]} alt={property.address} className="h-full w-full object-cover" />
+                                <img
+                                    src={JSON.parse(property.images)[0]}
+                                    alt={property.address}
+                                    className="h-full w-full object-cover"
+                                />
                             ) : (
-                                <span className="text-gray-400">No Image</span>
+                                <div className="h-full w-full flex items-center justify-center text-gray-400">
+                                    <svg className="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
                             )}
-                        </div>
-                        <div className="px-4 py-5 sm:p-6">
-                            <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-slate-100">
-                                {property.address}
-                            </h3>
-                            <p className="mt-1 max-w-2xl text-sm text-gray-500 dark:text-slate-400">
-                                {property.city}, {property.state} {property.zip}
-                            </p>
-                            <div className="mt-4 flex items-baseline text-2xl font-semibold text-emerald-600 dark:text-emerald-500">
-                                ${property.rentAmount}
-                                <span className="ml-1 text-base font-medium text-gray-500 dark:text-slate-400">/mo</span>
+                            <div className="absolute top-3 left-3">
+                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${property.status === 'ACTIVE'
+                                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                                        : 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
+                                    }`}>
+                                    {property.status === 'ACTIVE' ? 'Vacant' : property.status}
+                                </span>
                             </div>
-                            <p className="mt-2 text-sm text-gray-500 dark:text-slate-400 line-clamp-2">
-                                {property.description}
-                            </p>
                         </div>
-                        <div className="bg-gray-50 dark:bg-slate-900 px-4 py-4 sm:px-6">
-                            <Link to={`/dashboard/property/${property.id}`} className="text-sm font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
-                                View Details
-                            </Link>
+
+                        {/* Details Section */}
+                        <div className="flex-1 p-6 flex flex-col justify-between">
+                            <div>
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <h3 className="text-xl font-bold text-gray-900 dark:text-white truncate">
+                                            {property.address}
+                                        </h3>
+                                        <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
+                                            {property.city}, {property.state} {property.zip}
+                                        </p>
+                                    </div>
+                                    <div className="text-right">
+                                        <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-500">
+                                            ${property.rentAmount.toLocaleString()}
+                                        </div>
+                                        <div className="text-xs text-gray-500 dark:text-slate-500 font-medium uppercase tracking-wide">
+                                            / Month
+                                        </div>
+                                    </div>
+                                </div>
+                                <p className="mt-4 text-sm text-gray-600 dark:text-slate-300 line-clamp-2">
+                                    {property.description || "No description provided."}
+                                </p>
+                            </div>
+
+                            <div className="mt-6 flex items-center justify-between">
+                                <Link
+                                    to={`/dashboard/property/${property.id}`}
+                                    className="text-sm font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 flex items-center group"
+                                >
+                                    View Details
+                                    <span className="ml-1 group-hover:translate-x-1 transition-transform">→</span>
+                                </Link>
+
+                                {/* Manage Actions Dropdown (Simple implementation using details/summary) */}
+                                <details className="relative group/dropdown">
+                                    <summary className="list-none cursor-pointer inline-flex items-center px-4 py-2 border border-gray-300 dark:border-slate-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600 focus:outline-none">
+                                        Manage
+                                        <svg className="ml-2 -mr-1 h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                                            <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                                        </svg>
+                                    </summary>
+                                    <div className="origin-bottom-right sm:origin-top-right absolute right-0 bottom-full sm:bottom-auto sm:top-full mt-2 w-48 rounded-md shadow-lg bg-white dark:bg-slate-700 ring-1 ring-black ring-opacity-5 focus:outline-none z-10 animate-fade-in-down mb-2 sm:mb-0">
+                                        <div className="py-1">
+                                            <button
+                                                onClick={() => alert("Cleaner booking feature coming soon!")}
+                                                className="w-full text-left block px-4 py-2 text-sm text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-600"
+                                            >
+                                                🧹 Book a Cleaner
+                                            </button>
+                                            <button
+                                                onClick={() => alert("Selling feature coming soon!")}
+                                                className="w-full text-left block px-4 py-2 text-sm text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-600"
+                                            >
+                                                💰 Sell Property
+                                            </button>
+                                            <Link
+                                                to={`/dashboard/property/${property.id}/delete`}
+                                                className="w-full text-left block px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                            >
+                                                🗑️ Remove Listing
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </details>
+                            </div>
                         </div>
                     </div>
-                ))
-                }
-                {
-                    properties.length === 0 && (
-                        <div className="col-span-full text-center text-gray-500 py-12">
-                            No properties available at the moment.
-                        </div>
-                    )
-                }
-            </div >
-        </div >
+                ))}
+            </div>
+
+            {properties.length === 0 && (
+                <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 mt-8">
+                    <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                    </svg>
+                    <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No properties</h3>
+                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Get started by creating a new listing.</p>
+                    <div className="mt-6">
+                        <Link
+                            to="/dashboard/property/add"
+                            className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
+                        >
+                            + List New Property
+                        </Link>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 }
