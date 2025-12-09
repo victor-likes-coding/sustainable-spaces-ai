@@ -38,6 +38,13 @@ model Property {
   
   description String?
   images      String?   // JSON string of image URLs
+  
+  // Property Details
+  bedrooms    Int       @default(0)
+  bathrooms   Float     @default(0)
+  sqFt        Int       @default(0)
+  garage      Int       @default(0)
+  
   status      String    @default("ACTIVE") // ACTIVE, INACTIVE
 
   rentRequests RentRequest[]

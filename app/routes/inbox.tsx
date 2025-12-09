@@ -39,15 +39,7 @@ export default function Inbox() {
 
     return (
         <div>
-            <div className="md:flex md:items-center md:justify-between mb-6">
-                <div className="min-w-0 flex-1">
-                    <h2 className="text-2xl font-bold leading-7 text-gray-900 dark:text-slate-100 sm:truncate sm:text-3xl sm:tracking-tight">
-                        Inbox
-                    </h2>
-                </div>
-
-
-            </div>
+            {/* Header removed from here as it's redundant with Dashboard header */}
 
             <div className="space-y-8">
                 {/* Incoming Requests (Homeowner view) */}
@@ -57,7 +49,6 @@ export default function Inbox() {
                             <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-slate-100">Incoming Rent Requests</h3>
                         </div>
                         <ul className="divide-y divide-gray-200 dark:divide-slate-700">
-
                             {incomingRequests.map((req) => (
                                 <li key={req.id} className="px-4 py-4 sm:px-6">
                                     <div className="flex items-center justify-between">
@@ -106,7 +97,6 @@ export default function Inbox() {
                         {outgoingRequests.map((req) => (
                             <li key={req.id}>
                                 <Link to={`/dashboard/property/${req.propertyId}`} className="block hover:bg-gray-50 dark:hover:bg-slate-700">
-
                                     <div className="px-4 py-4 sm:px-6">
                                         <div className="flex items-center justify-between">
                                             <p className="text-sm font-medium text-emerald-600 truncate">
@@ -128,7 +118,6 @@ export default function Inbox() {
                                                 </p>
                                             </div>
                                         </div>
-
                                     </div>
                                 </Link>
                             </li>

@@ -6,11 +6,78 @@ import type { Route } from "./+types/list";
 // Loader to fetch properties and check user role
 export async function loader({ request }: Route.LoaderArgs) {
     const user = await getUser(request);
-    const properties = await prisma.property.findMany({
+    let properties = await prisma.property.findMany({
         where: { status: "ACTIVE" },
         include: { owner: true },
         orderBy: { createdAt: "desc" },
     });
+
+    // Mock Data if no properties found (for MVP demonstration)
+    if (properties.length === 0 && user) {
+        properties = [
+            {
+                id: 'mock-1',
+                ownerId: user.id,
+                address: '123 Maple Avenue',
+                city: 'Springfield',
+                state: 'IL',
+                zip: '62704',
+                rentAmount: 1450,
+                description: 'Charming 2-bedroom bungalow with a spacious backyard and modern kitchen. Perfect for a small family or couple.',
+                images: JSON.stringify(['https://images.unsplash.com/photo-1568605114967-8130f3a36994?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80']),
+                status: 'ACTIVE',
+                bedrooms: 2,
+                bathrooms: 1,
+                sqFt: 1200,
+                garage: 1,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                // @ts-ignore - Mocking owner for display safely
+                owner: user
+            },
+            {
+                id: 'mock-2',
+                ownerId: user.id,
+                address: '450 Highland Drive',
+                city: 'Seattle',
+                state: 'WA',
+                zip: '98109',
+                rentAmount: 2800,
+                description: 'Modern downtown apartment with city views, gym access, and covered parking.',
+                images: JSON.stringify(['https://images.unsplash.com/photo-1512917774080-9991f1c4c750?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80']),
+                status: 'RENTING',
+                bedrooms: 1,
+                bathrooms: 1,
+                sqFt: 850,
+                garage: 0,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                // @ts-ignore
+                owner: user
+            },
+            {
+                id: 'mock-3',
+                ownerId: user.id,
+                address: '789 Oak Lane',
+                city: 'Austin',
+                state: 'TX',
+                zip: '78704',
+                rentAmount: 1950,
+                description: 'Spacious 3-bedroom suburban home near schools and parks. Recently renovated.',
+                images: JSON.stringify(['https://images.unsplash.com/photo-1570129477492-45c003edd2be?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80']),
+                status: 'ACTIVE',
+                bedrooms: 3,
+                bathrooms: 2,
+                sqFt: 1800,
+                garage: 2,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                // @ts-ignore
+                owner: user
+            }
+        ] as any;
+    }
+
     return { properties, user };
 }
 
@@ -19,32 +86,22 @@ export default function PropertyList() {
 
     return (
         <div className="max-w-5xl mx-auto">
-            <div className="md:flex md:items-center md:justify-between mb-8">
-                <div className="min-w-0 flex-1">
-                    <h2 className="text-2xl font-bold leading-7 text-gray-900 dark:text-slate-100 sm:truncate sm:text-3xl sm:tracking-tight">
-                        My Properties
-                    </h2>
-                    <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
-                        Manage your portfolio, listings, and services.
-                    </p>
-                </div>
-                <div className="mt-4 flex md:ml-4 md:mt-0">
-                    {user?.role === "HOMEOWNER" && (
-                        <Link
-                            to="/dashboard/property/add"
-                            className="ml-3 inline-flex items-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 transition-colors"
-                        >
-                            + List New Property
-                        </Link>
-                    )}
-                </div>
+            <div className="flex justify-end mb-4">
+                {user?.role === "HOMEOWNER" && (
+                    <Link
+                        to="/dashboard/property/add"
+                        className="ml-3 inline-flex items-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 transition-colors"
+                    >
+                        + List New Property
+                    </Link>
+                )}
             </div>
 
             <div className="space-y-6">
                 {properties.map((property) => (
-                    <div key={property.id} className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-gray-200 dark:border-slate-700 overflow-hidden flex flex-col sm:flex-row h-auto sm:h-56 transition-all hover:shadow-xl hover:border-emerald-200 dark:hover:border-slate-600">
+                    <div key={property.id} className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-gray-200 dark:border-slate-700 flex flex-col sm:flex-row h-auto sm:h-56 transition-all hover:shadow-xl hover:border-emerald-200 dark:hover:border-slate-600 relative">
                         {/* Image Section - 33% width on desktop */}
-                        <div className="w-full sm:w-1/3 relative bg-gray-200 dark:bg-slate-700">
+                        <div className="w-full sm:w-1/3 relative bg-gray-200 dark:bg-slate-700 sm:rounded-l-xl overflow-hidden">
                             {property.images ? (
                                 <img
                                     src={JSON.parse(property.images)[0]}
@@ -60,8 +117,8 @@ export default function PropertyList() {
                             )}
                             <div className="absolute top-3 left-3">
                                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${property.status === 'ACTIVE'
-                                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
-                                        : 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
+                                    ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                                    : 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
                                     }`}>
                                     {property.status === 'ACTIVE' ? 'Vacant' : property.status}
                                 </span>
@@ -103,7 +160,7 @@ export default function PropertyList() {
                                     <span className="ml-1 group-hover:translate-x-1 transition-transform">→</span>
                                 </Link>
 
-                                {/* Manage Actions Dropdown (Simple implementation using details/summary) */}
+                                {/* Manage Actions Dropdown */}
                                 <details className="relative group/dropdown">
                                     <summary className="list-none cursor-pointer inline-flex items-center px-4 py-2 border border-gray-300 dark:border-slate-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600 focus:outline-none">
                                         Manage
@@ -111,7 +168,7 @@ export default function PropertyList() {
                                             <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
                                         </svg>
                                     </summary>
-                                    <div className="origin-bottom-right sm:origin-top-right absolute right-0 bottom-full sm:bottom-auto sm:top-full mt-2 w-48 rounded-md shadow-lg bg-white dark:bg-slate-700 ring-1 ring-black ring-opacity-5 focus:outline-none z-10 animate-fade-in-down mb-2 sm:mb-0">
+                                    <div className="absolute right-0 bottom-full sm:bottom-auto sm:top-full mt-2 w-48 rounded-md shadow-lg bg-white dark:bg-slate-700 ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
                                         <div className="py-1">
                                             <button
                                                 onClick={() => alert("Cleaner booking feature coming soon!")}

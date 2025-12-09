@@ -172,14 +172,14 @@ export default function DashboardLayout() {
                                             <p className="text-sm text-gray-900 dark:text-white font-medium truncate">{user.email}</p>
                                         </div>
                                         <Link
-                                            to={`/user/${user.id}`}
+                                            to={`/dashboard/user/${user.id}`}
                                             className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-600"
                                             onClick={() => setIsProfileMenuOpen(false)}
                                         >
                                             Your Profile
                                         </Link>
                                         <Link
-                                            to={`/user/${user.id}/edit`}
+                                            to={`/dashboard/user/${user.id}/edit`}
                                             className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-600"
                                             onClick={() => setIsProfileMenuOpen(false)}
                                         >
