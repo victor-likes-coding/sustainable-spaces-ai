@@ -1,4 +1,14 @@
-import { Link } from "react-router";
+import { Link, redirect } from "react-router";
+import { getUser } from "~/services/auth.server";
+import type { Route } from "./+types/home";
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const user = await getUser(request);
+  if (user) {
+    return redirect("/dashboard");
+  }
+  return null;
+}
 
 export default function Home() {
   return (

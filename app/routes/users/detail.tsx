@@ -31,11 +31,11 @@ export default function UserDetail() {
 
                 {isOwnProfile && (
                     <div className="flex space-x-2">
-                        <Link to={`/user/${user.id}/edit`} className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none">
+                        <Link to={`/dashboard/user/${user.id}/edit`} className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none">
                             Edit Profile
                         </Link>
                         {user.role === "HOMEOWNER" && (
-                            <Link to={`/user/${user.id}/property`} className="inline-flex items-center px-3 py-2 border border-emerald-600 shadow-sm text-sm leading-4 font-medium rounded-md text-emerald-600 bg-white hover:bg-emerald-50 focus:outline-none">
+                            <Link to={`/dashboard/user/${user.id}/property`} className="inline-flex items-center px-3 py-2 border border-emerald-600 shadow-sm text-sm leading-4 font-medium rounded-md text-emerald-600 bg-white hover:bg-emerald-50 focus:outline-none">
                                 My Properties
                             </Link>
                         )}

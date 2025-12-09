@@ -29,7 +29,7 @@ export default function PropertyList() {
                 <div className="mt-4 flex md:ml-4 md:mt-0">
                     {user?.role === "HOMEOWNER" && (
                         <Link
-                            to="/property/add"
+                            to="/dashboard/property/add"
                             className="ml-3 inline-flex items-center rounded-md bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
                         >
                             List a Property
@@ -64,7 +64,7 @@ export default function PropertyList() {
                             </p>
                         </div>
                         <div className="bg-gray-50 dark:bg-slate-900 px-4 py-4 sm:px-6">
-                            <Link to={`/property/${property.id}`} className="text-sm font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+                            <Link to={`/dashboard/property/${property.id}`} className="text-sm font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
                                 View Details
                             </Link>
                         </div>

@@ -105,7 +105,7 @@ export default function Inbox() {
                     <ul className="divide-y divide-gray-200 dark:divide-slate-700">
                         {outgoingRequests.map((req) => (
                             <li key={req.id}>
-                                <Link to={`/property/${req.propertyId}`} className="block hover:bg-gray-50 dark:hover:bg-slate-700">
+                                <Link to={`/dashboard/property/${req.propertyId}`} className="block hover:bg-gray-50 dark:hover:bg-slate-700">
 
                                     <div className="px-4 py-4 sm:px-6">
                                         <div className="flex items-center justify-between">

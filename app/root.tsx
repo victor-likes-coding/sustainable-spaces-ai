@@ -7,7 +7,8 @@ import {
   ScrollRestoration,
   Link,
   useLoaderData,
-  useRouteLoaderData
+  useRouteLoaderData,
+  useLocation
 } from "react-router";
 
 import type { Route } from "./+types/root";
@@ -53,7 +54,7 @@ function Navbar({ user }: { user: Awaited<ReturnType<typeof getUser>> | null }) 
                 About
               </Link>
               {user && (
-                <Link to="/property" className="border-transparent text-gray-500 hover:border-emerald-300 hover:text-gray-700 dark:text-slate-100 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                <Link to="/dashboard/property" className="border-transparent text-gray-500 hover:border-emerald-300 hover:text-gray-700 dark:text-slate-100 dark:hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                   Properties
                 </Link>
               )}
@@ -87,6 +88,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // Access the loader data from the root route
   // In v7, useRouteLoaderData can access parent data
   const data = useRouteLoaderData<typeof loader>("root");
+  const location = useLocation();
+  const isDashboard = location.pathname.startsWith("/dashboard");
 
   return (
     <html lang="en" className="dark">
@@ -97,7 +100,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body>
-        <Navbar user={data?.user ?? null} />
+        {!isDashboard && <Navbar user={data?.user ?? null} />}
         {children}
         <ScrollRestoration />
         <Scripts />
